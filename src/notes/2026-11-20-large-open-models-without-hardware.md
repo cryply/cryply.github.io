@@ -132,9 +132,10 @@ How the model is split depends on the format:
 
 ### What it costs
 
-Prices per GPU-hour. Overseas prices come from aggregators, Chinese prices
-from rentgpu.link, both November 2026. CNY is converted at 7.25 per dollar.
-They change daily.
+All prices are per GPU per hour, also where the provider rents only whole
+nodes. Overseas prices come from aggregators, Chinese prices from
+rentgpu.link, both November 2026. CNY is converted at 7.25 per dollar. They
+change daily.
 
 **H200, 141 GB**
 
@@ -148,11 +149,20 @@ They change daily.
 | DigitalOcean | $3.44 to $4.47 | on demand, sources differ |
 | RunPod | $3.59 to $5.29 | on demand, sources differ |
 | Gongji Compute (China) | 35.00 CNY, about $4.83 | pay as you go |
-| AWS | $7.91 | on demand, 8-GPU node |
+| AWS | about $10.29 | on demand, only as an 8-GPU node (p5e.48xlarge, $82.29 per hour) |
 
-A 4x H200 node is about $8 to $12 per hour on demand, an 8x node $16 to $32,
-and less on spot. Count the download too: 455 GB takes about an hour at
-1 Gbit/s, and you pay for that hour.
+A 4x H200 node is about $8 to $12 per hour on demand, an 8x node $16 to $32
+at the cheaper providers, and less on spot. AWS is the expensive end: its
+8x H200 node is $82.29 per hour on demand in us-east-1. Reserved in advance as
+a Capacity Block, the same node cost $39.80 per hour after a price rise in
+January 2026.
+
+Count the download too: 455 GB takes about an hour at 1 Gbit/s, and on a GPU
+node you pay for that hour. Download the model once to cheaper storage
+instead: on AWS into S3 from a small CPU instance (incoming traffic is free,
+and so is the transfer from S3 to an instance in the same region), on other
+providers into a storage volume that you attach to the GPU node later. You
+then pay for storage, not for GPU hours spent waiting.
 
 **China, other cards (cheapest listing per card)**
 
@@ -170,8 +180,11 @@ Notes on China:
 
 - The H20 is the cheapest large memory on the list. It is slow at compute,
   but for inference of a big model memory matters most.
-- Ascend cards are not CUDA. They use Huawei's own stack, so expect extra
-  work.
+- Ascend cards are not CUDA. They use Huawei's own stack, CANN. llama.cpp
+  has a CANN backend, and projects like
+  [cuda-morph](https://github.com/JosephAhn23/cuda-morph) try to run
+  CUDA-style PyTorch code on Ascend, but cuda-morph is alpha and its Ascend
+  support "needs hardware validation". Expect extra work.
 - Registration may need Alipay or a Chinese bank card. Alibaba Cloud
   International takes normal cards, but its big-cloud prices are higher.
 - Your prompts and files sit under Chinese jurisdiction.
@@ -191,6 +204,11 @@ Notes on China:
   (RTX 4090). Locations named on the page: the Netherlands, the USA and
   Russia. The page says nothing about logging. Easy to start, but it is the
   provider's setup, not yours, so assume some tracking.
+- **AWS Trainium2.** A `trn2.48xlarge` has 16 Trainium2 chips with 1.5 TB of
+  accelerator memory, enough for the largest open models. AWS claims 30 to 40%
+  better price-performance than its H200 instances; on demand it is $103.16
+  per hour. It is not CUDA: it needs software built on the AWS Neuron SDK, so
+  the GGUF files above are not the way to use it.
 - **The big clouds** (AWS, Google Cloud, Azure): mature and reliable, but
   GPU instances on demand are the most expensive; spot is cheaper. See
   [AWS on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/).
@@ -206,6 +224,25 @@ a marketplace like Vast.ai the host is some third party you know nothing
 about. Use a known provider if the content matters, and delete the instance
 and its disk when you are done.
 
+## Your own hardware does not have to be a DGX or a Mac
+
+For the "real privacy" option, the hyped choices are DGX boxes, Mac Studio and
+other machines with large unified LPDDR memory. There are cheaper ways to get
+a lot of memory:
+
+- **A desktop PC with 256 GB of ordinary DDR4 or DDR5.** Slow, because the
+  weights are read from RAM, but enough for a mid-size model in 4-bit or a
+  mixture-of-experts model.
+- **Unlocked NVIDIA CMP 170HX mining cards.** Since August 2026 a tool
+  restores the hidden memory: 8 GB cards become 64 GB, 10 GB cards 80 GB, on
+  chips with good memory. Prices on eBay jumped from about $100 to $200 to
+  $1,200 to $2,000. Stability at 64 GB is not guaranteed, the bus is PCIe Gen2
+  x4 and there is no FP8.
+- **Modded RTX 4090 with 48 GB.** About $3,400. Loud, up to 65 dB in one test,
+  and no warranty.
+
+I have not tried any of these.
+
 ## Which one to pick
 
 - **Just curious:** a hosted service. Try the free tier or put in one dollar.
@@ -214,6 +251,15 @@ and its disk when you are done.
 - **You need real privacy:** a smaller model on your own hardware. It is the
   only setup where nobody else is in the loop, and the only one that can
   guarantee anything.
+
+## Changes
+
+- **21 November 2026.** All prices in the H200 table are per GPU-hour; the
+  AWS row was corrected to the p5e.48xlarge on-demand price. Added: download
+  the model once to S3 or a storage volume, llama.cpp and cuda-morph for
+  Ascend, AWS Trainium2, and cheaper own hardware (256 GB desktop, unlocked
+  CMP 170HX, 48 GB RTX 4090). Suggestions by Shelwien.
+- **20 November 2026.** First version.
 
 ## Sources
 
@@ -229,5 +275,12 @@ and its disk when you are done.
 - [PromptQuorum: AutoDL, Alibaba and Tencent GPU pricing](https://www.promptquorum.com/local-llms/alibaba-cloud-vs-tencent-cloud-gpu-ai-2026)
 - [HOSTKEY: LLM hosting](https://hostkey.com/apps/llms/)
 - [AWS EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/), [AWS EC2 spot pricing](https://aws.amazon.com/ec2/spot/pricing/)
+- [Vantage: p5e.48xlarge](https://instances.vantage.sh/aws/ec2/p5e.48xlarge), [Vantage: trn2.48xlarge](https://instances.vantage.sh/aws/ec2/trn2.48xlarge)
+- [The Register: AWS raises GPU prices 15%](https://www.theregister.com/2026/01/05/aws_price_increase/)
+- [AWS Trn2 instances](https://aws.amazon.com/ec2/instance-types/trn2/)
+- [AWS S3 pricing](https://aws.amazon.com/s3/pricing/)
+- [cuda-morph on PyPI](https://pypi.org/project/cuda-morph/)
+- [Wccftech: CMP 170HX unlocked to 64/80 GB](https://wccftech.com/nvidia-cmp-170hx-8-10-gb-prices-explode-over-1000-usd-as-tool-unlocks-hidden-64-80gb-vram/)
+- [Igor's Lab: modded RTX 4090 with 48 GB](https://www.igorslab.de/en/nvidias-modded-geforce-rtx-4090-with-48-gb-vram-test-shows-high-background-noise-and-disappointing-gaming-performance/)
 
 Thanks to Shelwien for the review.
