@@ -80,6 +80,9 @@ SECTIONS = [
     ("Local LLMs", "llm",
      "Running open-weight models on a DGX Spark-class box: what fits, how fast, "
      "and whether the code they write actually compiles."),
+    ("Rust", "rust",
+     "Rust in practice: profiling, memory and performance tools, and what "
+     "interviews actually ask about them."),
     ("FPGA", "electronics",
      "Step-by-step walkthroughs on a Digilent Zybo board "
      "(Xilinx Zynq-7010) with Vivado 2015. Project sources included."),
@@ -93,6 +96,7 @@ SECTIONS = [
 ]
 
 ELSEWHERE = [
+    ("CV", "/cv/"),
     ("LinkedIn", "https://www.linkedin.com/in/borisivanov2025"),
     ("GitHub", "https://github.com/cryply"),
     ("Stack Overflow", "https://stackoverflow.com/users/711654/boris-ivanov"),
